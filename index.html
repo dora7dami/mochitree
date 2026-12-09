@@ -68,7 +68,17 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xdddddd, 0.008);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(0, 9, 26);  // 正对树中心，距离 26，能看到整棵树
+/* 相机距离按屏幕宽高比自适应：竖屏时水平视野窄，需要拉远才能看到整棵树 */
+const TREE_VIEW_TARGET_Y = 8;
+function fitDistance() {
+  const aspect = Math.max(0.3, window.innerWidth / window.innerHeight);
+  const halfV = Math.tan(THREE.MathUtils.degToRad(45 / 2));
+  const byHeight = 26;                      // 竖直方向固定距离（已含整树 + 星星）
+  const byWidth = 6.4 / (halfV * aspect);   // 水平方向至少露出树底半径 + 余量
+  return Math.max(byHeight, byWidth);
+}
+let fitDist = fitDistance();
+camera.position.set(0, 9, fitDist);  // 正对树中心，能看到整棵树
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -81,7 +91,7 @@ container.appendChild(renderer.domElement);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.06;
-controls.minDistance = 5; controls.maxDistance = 40;
+controls.minDistance = 5; controls.maxDistance = Math.max(45, fitDist + 10);
 controls.maxPolarAngle = Math.PI * 0.48;
 controls.target.set(0, 8, 0);
 controls.enable = false;  // 开场动画期间禁用用户控制
@@ -220,35 +230,32 @@ const ASSET_FILES = {
 
 async function loadAllTextures() {
   const progressEl = document.getElementById('progress');
-  const total = ASSET_FILES.longlong.length + ASSET_FILES.roman_full.length + ASSET_FILES.roman_supp.length;
+  const groups = [
+    { folder: 'assets/笼笼/', files: ASSET_FILES.longlong.slice(), out: [] },
+    { folder: 'assets/罗曼公民/', files: [...ASSET_FILES.roman_full, ...ASSET_FILES.roman_supp], out: [] },
+  ];
+  const total = groups.reduce((s, g) => s + g.files.length, 0);
   let loaded = 0;
   const updateProgress = () => {
     loaded++;
     progressEl.style.width = (loaded / total * 100) + '%';
   };
 
-  const longlong = [];
-  for (const f of ASSET_FILES.longlong) {
-    const tex = await loadTexture('assets/笼笼/' + f);
-    if (tex) longlong.push(tex);
-    updateProgress();
-  }
+  /* 并发加载（每类 8 个并发），比逐张串行快很多 */
+  const CONCURRENCY = 8;
+  await Promise.all(groups.map(async (g) => {
+    const worker = async () => {
+      while (g.files.length) {
+        const f = g.files.shift();
+        const tex = await loadTexture(g.folder + f);
+        if (tex) g.out.push(tex);
+        updateProgress();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, g.files.length) }, worker));
+  }));
 
-  const romanFull = [];
-  for (const f of ASSET_FILES.roman_full) {
-    const tex = await loadTexture('assets/罗曼公民/' + f);
-    if (tex) romanFull.push(tex);
-    updateProgress();
-  }
-
-  const romanSupp = [];
-  for (const f of ASSET_FILES.roman_supp) {
-    const tex = await loadTexture('assets/罗曼公民/' + f);
-    if (tex) romanSupp.push(tex);
-    updateProgress();
-  }
-
-  return { longlong, roman: [...romanFull, ...romanSupp] };
+  return { longlong: groups[0].out, roman: groups[1].out };
 }
 
 /* ============================================================
@@ -852,15 +859,15 @@ async function buildScene() {
         const ease = outBack(p);
         window.__treeGroup.scale.setScalar(0.001 + (1 - 0.001) * ease);
         window.__treeGroup.position.y = -2 + 2 * ease;
-        // 相机：绕树转一圈 + zoom in
-        const ang = p * Math.PI * 2.2;
-        const r = 26 - 4 * Math.min(1, p / 0.6);  // 26→22
+        // 相机：绕树转一整圈 + zoom in（结束时正好回到正面，保证居中）
+        const ang = p * Math.PI * 2;
+        const r = fitDist + 4 * (1 - Math.min(1, p / 0.6));
         const phi = Math.PI * 0.42;
         const cx = r * Math.sin(phi) * Math.sin(ang);
         const cz = r * Math.sin(phi) * Math.cos(ang);
         const cy = r * Math.cos(phi) + 2;
         camera.position.set(cx, cy, cz);
-        controls.target.set(0, 8, 0);
+        controls.target.set(0, TREE_VIEW_TARGET_Y, 0);
       } else {
         // 动画结束 —— 强制回正（防止被跳过）
         window.__treeGroup.scale.setScalar(1);
@@ -973,6 +980,16 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+
+  /* 手机横竖屏切换时重新计算距离，保证整棵树居中完整可见 */
+  const d = fitDistance();
+  if (Math.abs(d - fitDist) > 0.5) {
+    fitDist = d;
+    controls.maxDistance = Math.max(45, fitDist + 10);
+    const dir = camera.position.clone().sub(controls.target);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0.05, 1);
+    camera.position.copy(controls.target).addScaledVector(dir.normalize(), fitDist);
+  }
 });
 
 // 启动
