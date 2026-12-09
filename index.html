@@ -68,7 +68,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xdddddd, 0.008);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(7, 5.5, 13);
+camera.position.set(0, 9, 26);  // 正对树中心，距离 26，能看到整棵树
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -81,9 +81,14 @@ container.appendChild(renderer.domElement);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.06;
-controls.minDistance = 5; controls.maxDistance = 35;
+controls.minDistance = 5; controls.maxDistance = 40;
 controls.maxPolarAngle = Math.PI * 0.48;
-controls.target.set(0, 5.5, 0);
+controls.target.set(0, 8, 0);
+controls.enable = false;  // 开场动画期间禁用用户控制
+
+/* ---------- 开场动画状态 ---------- */
+const INTRO_DURATION = 3.0;   // 秒
+let introStart = null;        // 第一次进入 animate 时才开始计时（避免被 await 吃掉）
 
 /* ---------- 灯光 ---------- */
 /*
@@ -281,14 +286,14 @@ function makeStarTex(size = 32) {
 function createSkeleton({ topY, bottomY, topR, bottomR, rings = 12 } = {}) {
   const g = new THREE.Group();
 
-  const coneGeom = new THREE.ConeGeometry(bottomR, topY - bottomY, 56, rings).translate(0, (topY + bottomY) / 2, 0);
+  const coneGeom = new THREE.ConeGeometry(bottomR, topY - bottomY, 56, rings - 1).translate(0, (topY + bottomY) / 2, 0);
   const wire = new THREE.Mesh(coneGeom, new THREE.MeshBasicMaterial({
     color: 0xffffff, wireframe: true, transparent: true, opacity: 0.18,
   }));
   g.add(wire);
 
   const shell = new THREE.Mesh(
-    new THREE.ConeGeometry(bottomR, topY - bottomY, 56).translate(0, (topY + bottomY) / 2, 0),
+    new THREE.ConeGeometry(bottomR, topY - bottomY, 56, rings - 1).translate(0, (topY + bottomY) / 2, 0),
     new THREE.MeshBasicMaterial({
       color: 0xffd760, transparent: true, opacity: 0.03,
       side: THREE.BackSide, depthWrite: false,
@@ -418,18 +423,19 @@ function createSkeleton({ topY, bottomY, topR, bottomR, rings = 12 } = {}) {
   };
 }
 
-function createTrunkFull(height) {
+function createTrunkFull(topY, bottomY = 0) {
+  const h = topY - bottomY;
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.35, height, 20),
+    new THREE.CylinderGeometry(0.22, 0.35, h, 20),
     new THREE.MeshStandardMaterial({ color: 0x5c3d20, roughness: 0.95, metalness: 0.05 })
   );
-  trunk.position.y = height / 2;
+  trunk.position.y = bottomY + h / 2;
   trunk.castShadow = true; trunk.receiveShadow = true;
 
   const decalPts = [];
   for (let i = 0; i < 60; i++) {
     const t = i / 60;
-    const y = 0.3 + t * (height - 0.6);
+    const y = bottomY + 0.3 + t * (h - 0.6);
     const angle = t * 6 * Math.PI * 2;
     decalPts.push(new THREE.Vector3(Math.cos(angle) * 0.3, y, Math.sin(angle) * 0.3));
   }
@@ -667,9 +673,12 @@ async function buildScene() {
   console.log('纹理加载完成：longlong', textures.longlong.length, '张，roman', textures.roman.length, '张');
 
   const treeGroup = new THREE.Group();
+  treeGroup.scale.setScalar(0.001);  // 开场从几乎 0 长大
+  treeGroup.position.y = -2;         // 初始埋地下 2 单位
   scene.add(treeGroup);
+  window.__treeGroup = treeGroup;     // 让 animate 能访问
 
-  treeGroup.add(createTrunkFull(TOP_Y));
+  treeGroup.add(createTrunkFull(TOP_Y, BOTTOM_Y));
   const skeleton = createSkeleton({ topY: TOP_Y, bottomY: BOTTOM_Y, topR: TOP_R, bottomR: BOTTOM_R, rings: 18 });
   treeGroup.add(skeleton.group);
   // treeGroup.add(skeleton.nodes);  // 粉色流动小球已去掉
@@ -807,8 +816,10 @@ async function buildScene() {
   const starfield = createStarfield(); scene.add(starfield);
   const falling = createFalling(); scene.add(falling);
 
-  /* 隐藏 loading */
-  document.getElementById('loading').classList.add('hidden');
+  /* 快速隐藏 loading */
+  const loadingEl = document.getElementById('loading');
+  loadingEl.style.transition = 'opacity 200ms ease-out';
+  loadingEl.classList.add('hidden');
 
   /* ---------- 动画 ---------- */
   const clock = new THREE.Clock();
@@ -826,6 +837,37 @@ async function buildScene() {
   function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
+
+    /* ---------- 开场动画 ---------- */
+    if (window.__treeGroup) {
+      if (introStart === null) introStart = t;
+      const elapsed = t - introStart;
+      const p = Math.min(1, elapsed / INTRO_DURATION);
+
+      if (p < 1) {
+        const outBack = (x) => {
+          const c1 = 1.70158, c3 = c1 + 1;
+          return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+        };
+        const ease = outBack(p);
+        window.__treeGroup.scale.setScalar(0.001 + (1 - 0.001) * ease);
+        window.__treeGroup.position.y = -2 + 2 * ease;
+        // 相机：绕树转一圈 + zoom in
+        const ang = p * Math.PI * 2.2;
+        const r = 26 - 4 * Math.min(1, p / 0.6);  // 26→22
+        const phi = Math.PI * 0.42;
+        const cx = r * Math.sin(phi) * Math.sin(ang);
+        const cz = r * Math.sin(phi) * Math.cos(ang);
+        const cy = r * Math.cos(phi) + 2;
+        camera.position.set(cx, cy, cz);
+        controls.target.set(0, 8, 0);
+      } else {
+        // 动画结束 —— 强制回正（防止被跳过）
+        window.__treeGroup.scale.setScalar(1);
+        window.__treeGroup.position.y = 0;
+        if (!controls.enable) controls.enable = true;
+      }
+    }
 
     // 骨架
     skeleton.wire.material.opacity = 0.35 + Math.sin(t * 1.2) * 0.12;
@@ -934,6 +976,14 @@ window.addEventListener('resize', () => {
 });
 
 // 启动
+setTimeout(() => {
+  const el = document.getElementById('loading');
+  if (el && !el.classList.contains('hidden')) {
+    el.style.transition = 'opacity 300ms';
+    el.classList.add('hidden');
+  }
+}, 12000);  // 12 秒兜底关 loading
+
 buildScene().catch(err => {
   console.error('场景构建失败:', err);
   const loading = document.getElementById('loading');
