@@ -136,7 +136,7 @@ async function loadAllFromFolder(folder) {
   const res = await fetch(folder + '/');
   if (res.ok) {
     const html = await res.text();
-    const files = [...html.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]);
+    const files = [...html.matchAll(/href="([^"]+\.(?:png|webp))"/g)].map(m => m[1]);
     const textures = [];
     for (const f of files) {
       const tex = await loadTexture(folder + '/' + f);
@@ -150,66 +150,66 @@ async function loadAllFromFolder(folder) {
 // 备用：硬编码文件名列表（避免目录 listing 依赖）
 const ASSET_FILES = {
   'longlong': [
-    'retouch_2026060818081558.png', 'retouch_2026060818085741.png',
-    'retouch_2026060818093198.png', 'retouch_2026060818100033.png',
-    'retouch_2026060818103088.png', 'retouch_2026060818105335.png',
-    'retouch_2026060818112238.png', 'retouch_2026062022565474.png',
-    'retouch_2026062022582446.png', 'retouch_2026062023004233.png',
-    'retouch_2026062023021668.png', 'retouch_2026062023034216.png',
-    'retouch_2026062023135949.png', 'retouch_2026062023163985.png',
-    'retouch_2026062023264317.png', 'retouch_2026062308185834.png',
+    'retouch_2026060818081558.webp', 'retouch_2026060818085741.webp',
+    'retouch_2026060818093198.webp', 'retouch_2026060818100033.webp',
+    'retouch_2026060818103088.webp', 'retouch_2026060818105335.webp',
+    'retouch_2026060818112238.webp', 'retouch_2026062022565474.webp',
+    'retouch_2026062022582446.webp', 'retouch_2026062023004233.webp',
+    'retouch_2026062023021668.webp', 'retouch_2026062023034216.webp',
+    'retouch_2026062023135949.webp', 'retouch_2026062023163985.webp',
+    'retouch_2026062023264317.webp', 'retouch_2026062308185834.webp',
   ],
   'roman_full': [
-    'retouch_2026070915401907.png', 'retouch_2026070915404847.png',
-    'retouch_2026070915411666.png', 'retouch_2026070915413344.png',
-    'retouch_2026070915422153.png', 'retouch_2026070915424073.png',
-    'retouch_2026070915462763.png', 'retouch_2026070915464387.png',
-    'retouch_2026070915494231.png', 'retouch_2026070923054429.png',
-    'retouch_2026070923074623.png', 'retouch_2026070923122149.png',
-    'retouch_2026070923161205.png', 'retouch_2026070923164328.png',
-    'retouch_2026070923170340.png', 'retouch_2026070923191379.png',
-    'retouch_2026070923274278.png', 'retouch_2026070923283283.png',
-    'retouch_2026070923285850.png', 'retouch_2026070923300494.png',
-    'retouch_2026070923303395.png', 'retouch_2026070923323640.png',
-    'retouch_2026071521170494.png',
+    'retouch_2026070915401907.webp', 'retouch_2026070915404847.webp',
+    'retouch_2026070915411666.webp', 'retouch_2026070915413344.webp',
+    'retouch_2026070915422153.webp', 'retouch_2026070915424073.webp',
+    'retouch_2026070915462763.webp', 'retouch_2026070915464387.webp',
+    'retouch_2026070915494231.webp', 'retouch_2026070923054429.webp',
+    'retouch_2026070923074623.webp', 'retouch_2026070923122149.webp',
+    'retouch_2026070923161205.webp', 'retouch_2026070923164328.webp',
+    'retouch_2026070923170340.webp', 'retouch_2026070923191379.webp',
+    'retouch_2026070923274278.webp', 'retouch_2026070923283283.webp',
+    'retouch_2026070923285850.webp', 'retouch_2026070923300494.webp',
+    'retouch_2026070923303395.webp', 'retouch_2026070923323640.webp',
+    'retouch_2026071521170494.webp',
   ],
   'roman_supp': [
-    'retouch_2026061912420564.png', 'retouch_2026061912475197.png',
-    'retouch_2026061912540311.png', 'retouch_2026061912551811.png',
-    'retouch_2026061912560448.png', 'retouch_2026061912572183.png',
-    'retouch_2026061912590203.png', 'retouch_2026061913134801.png',
-    'retouch_2026061913163038.png', 'retouch_2026061913221460.png',
-    'retouch_2026061913244304.png', 'retouch_2026061915032518.png',
-    'retouch_2026061915183779.png', 'retouch_2026061918271513.png',
-    'retouch_2026061918541257.png', 'retouch_2026061918551019.png',
-    'retouch_2026061919204163.png', 'retouch_2026061919213537.png',
-    'retouch_2026061919284568.png', 'retouch_2026061919302904.png',
-    'retouch_2026061919325827.png', 'retouch_2026061919444569.png',
-    'retouch_2026061919450818.png', 'retouch_2026061921451566.png',
-    'retouch_2026061921475047.png', 'retouch_2026061921503277.png',
-    'retouch_2026061922132976.png', 'retouch_2026061922152648.png',
-    'retouch_2026061922213375.png', 'retouch_2026062021284460.png',
-    'retouch_2026062213593691.png', 'retouch_2026062214001671.png',
-    'retouch_2026062214103534.png', 'retouch_2026062214133104.png',
-    'retouch_2026062214195729.png', 'retouch_2026062214243060.png',
-    'retouch_2026062214271370.png', 'retouch_2026062222544379.png',
-    'retouch_2026062222552525.png', 'retouch_2026062222561714.png',
-    'retouch_2026062222564347.png', 'retouch_2026062223011166.png',
-    'retouch_2026062223021483.png', 'retouch_2026062818024770.png',
-    'retouch_2026062818033708.png', 'retouch_2026062818062043.png',
-    'retouch_2026081212200451.png', 'retouch_2026081212203447.png',
-    'retouch_2026081319063299.png', 'retouch_2026081319065709.png',
-    'retouch_2026081319284834.png', 'retouch_2026081319335841.png',
-    'retouch_2026081319373596.png', 'retouch_2026081500170874.png',
-    'retouch_2026081700052052.png', 'retouch_2026081700094115.png',
-    'retouch_2026081700115909.png', 'retouch_2026081712320024.png',
-    'retouch_2026081712342797.png', 'retouch_2026081713103792.png',
-    'retouch_2026090516224169.png',
-    'RETOUCH_IMG_20260714_152058.png', 'RETOUCH_IMG_20260714_152150.png',
-    'RETOUCH_IMG_20260714_152230.png', 'RETOUCH_IMG_20260714_152353.png',
-    'RETOUCH_IMG_20260714_152839.png', 'RETOUCH_IMG_20260714_153022.png',
-    'RETOUCH_IMG_20260714_153048.png', 'RETOUCH_IMG_20260714_153105.png',
-    'RETOUCH_IMG_20260714_155303.png',
+    'retouch_2026061912420564.webp', 'retouch_2026061912475197.webp',
+    'retouch_2026061912540311.webp', 'retouch_2026061912551811.webp',
+    'retouch_2026061912560448.webp', 'retouch_2026061912572183.webp',
+    'retouch_2026061912590203.webp', 'retouch_2026061913134801.webp',
+    'retouch_2026061913163038.webp', 'retouch_2026061913221460.webp',
+    'retouch_2026061913244304.webp', 'retouch_2026061915032518.webp',
+    'retouch_2026061915183779.webp', 'retouch_2026061918271513.webp',
+    'retouch_2026061918541257.webp', 'retouch_2026061918551019.webp',
+    'retouch_2026061919204163.webp', 'retouch_2026061919213537.webp',
+    'retouch_2026061919284568.webp', 'retouch_2026061919302904.webp',
+    'retouch_2026061919325827.webp', 'retouch_2026061919444569.webp',
+    'retouch_2026061919450818.webp', 'retouch_2026061921451566.webp',
+    'retouch_2026061921475047.webp', 'retouch_2026061921503277.webp',
+    'retouch_2026061922132976.webp', 'retouch_2026061922152648.webp',
+    'retouch_2026061922213375.webp', 'retouch_2026062021284460.webp',
+    'retouch_2026062213593691.webp', 'retouch_2026062214001671.webp',
+    'retouch_2026062214103534.webp', 'retouch_2026062214133104.webp',
+    'retouch_2026062214195729.webp', 'retouch_2026062214243060.webp',
+    'retouch_2026062214271370.webp', 'retouch_2026062222544379.webp',
+    'retouch_2026062222552525.webp', 'retouch_2026062222561714.webp',
+    'retouch_2026062222564347.webp', 'retouch_2026062223011166.webp',
+    'retouch_2026062223021483.webp', 'retouch_2026062818024770.webp',
+    'retouch_2026062818033708.webp', 'retouch_2026062818062043.webp',
+    'retouch_2026081212200451.webp', 'retouch_2026081212203447.webp',
+    'retouch_2026081319063299.webp', 'retouch_2026081319065709.webp',
+    'retouch_2026081319284834.webp', 'retouch_2026081319335841.webp',
+    'retouch_2026081319373596.webp', 'retouch_2026081500170874.webp',
+    'retouch_2026081700052052.webp', 'retouch_2026081700094115.webp',
+    'retouch_2026081700115909.webp', 'retouch_2026081712320024.webp',
+    'retouch_2026081712342797.webp', 'retouch_2026081713103792.webp',
+    'retouch_2026090516224169.webp',
+    'RETOUCH_IMG_20260714_152058.webp', 'RETOUCH_IMG_20260714_152150.webp',
+    'RETOUCH_IMG_20260714_152230.webp', 'RETOUCH_IMG_20260714_152353.webp',
+    'RETOUCH_IMG_20260714_152839.webp', 'RETOUCH_IMG_20260714_153022.webp',
+    'RETOUCH_IMG_20260714_153048.webp', 'RETOUCH_IMG_20260714_153105.webp',
+    'RETOUCH_IMG_20260714_155303.webp',
   ],
 };
 
@@ -645,14 +645,14 @@ function makeSprite(texture, baseSize) {
 /* ========== 随机背景（多张壁纸平铺） ========== */
 {
   const WALLS = [
-    'retouch_2026060823085716.jpg',
-    'retouch_2026060823162675.jpg',
-    'retouch_2026060823281972.jpg',
-    'retouch_2026060823325154.jpg',
-    'retouch_2026060823381201.jpg',
-    'retouch_2026060823400542.jpg',
-    'IMG_20260608_212814.jpg',
-    'IMG_20260622_134634.jpg',
+    'retouch_2026060823085716.webp',
+    'retouch_2026060823162675.webp',
+    'retouch_2026060823281972.webp',
+    'retouch_2026060823325154.webp',
+    'retouch_2026060823381201.webp',
+    'retouch_2026060823400542.webp',
+    'IMG_20260608_212814.webp',
+    'IMG_20260622_134634.webp',
   ];
   const picked = WALLS[Math.floor(Math.random() * WALLS.length)];
   const url = 'assets/bg/' + picked;
@@ -759,7 +759,7 @@ async function buildScene() {
   console.log('素龙/罗曼 Sprite 总数：', longlongSprites.length, romanSprites.length);
 
   /* 加载 su.png（树顶粉色角色头） */
-  const suTex = await loadTexture('assets/bg/su.png');
+  const suTex = await loadTexture('assets/bg/su.webp');
 
   /* 树顶角色 */
   const star = createStar(suTex);
@@ -796,10 +796,10 @@ async function buildScene() {
 
   /* 底部圆盘用壁纸贴图（和大背景不同的一张） */
   const WALLS_FOR_GROUND = [
-    'retouch_2026060823085716.jpg', 'retouch_2026060823162675.jpg',
-    'retouch_2026060823281972.jpg', 'retouch_2026060823325154.jpg',
-    'retouch_2026060823381201.jpg', 'retouch_2026060823400542.jpg',
-    'IMG_20260608_212814.jpg',
+    'retouch_2026060823085716.webp', 'retouch_2026060823162675.webp',
+    'retouch_2026060823281972.webp', 'retouch_2026060823325154.webp',
+    'retouch_2026060823381201.webp', 'retouch_2026060823400542.webp',
+    'IMG_20260608_212814.webp',
   ];
   const groundWall = WALLS_FOR_GROUND[Math.floor(Math.random() * WALLS_FOR_GROUND.length)];
   const groundTex = await loadTexture('assets/bg/' + groundWall);
